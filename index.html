@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+    <meta charset="UTF-8">
+    <title>დაბადების დღეს გილოცავ!</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #000;
+            font-family: 'Arial', sans-serif;
+        }
+
+        /* საწყისი ეკრანი */
+        #splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            cursor: pointer;
+            transition: opacity 1s ease-out;
+        }
+
+        #splash-screen h2 {
+            color: #ff0000;
+            font-size: clamp(40px, 10vw, 100px);
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            animation: pulse 1.5s infinite;
+        }
+
+        #splash-screen p { color: white; font-size: 18px; }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.8; }
+        }
+
+        canvas { position: absolute; top: 0; left: 0; display: none; }
+
+        .text-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            color: white;
+            text-align: center;
+            width: 90%;
+            max-width: 600px;
+            display: none;
+            text-shadow: 0 0 25px rgba(255, 0, 0, 0.9);
+        }
+
+        .white-text { color: #ffffff; font-size: 30px; margin-bottom: 15px; display: block; }
+        .main-p { font-size: 20px; color: #ffffff; font-weight: bold; line-height: 1.6; }
+        .joke-text { color: #ff4d4d; }
+
+        .surprise-btn {
+            margin-top: 25px;
+            padding: 15px 30px;
+            font-size: 20px;
+            background-color: #ff0000;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            pointer-events: auto;
+            transition: 0.3s;
+            box-shadow: 0 0 20px #ff0000;
+        }
+
+        .surprise-btn:hover { transform: scale(1.1); background-color: #ff4d4d; }
+
+        /* ფოტოების Pop-up - მთლიანი ეკრანი */
+        #photo-popup {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.95);
+            transform: scale(0);
+            z-index: 200;
+            transition: 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            flex-direction: row; /* გვერდიგვერდ */
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        #photo-popup.show { transform: scale(1); }
+
+        .photo-wrapper {
+            position: relative;
+            flex: 1;
+            height: 90%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 3px solid white;
+            background: #111;
+            overflow: hidden;
+        }
+
+        #photo-popup img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain; /* ინარჩუნებს პროპორციას და ავსებს ადგილს */
+        }
+        
+        .close-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: white;
+            color: black;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            text-align: center;
+            line-height: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 24px;
+            z-index: 210;
+            box-shadow: 0 0 15px rgba(0,0,0,0.5);
+        }
+
+        /* მობილურებისთვის სურათები დალაგდეს ერთმანეთის ქვეშ */
+        @media (max-width: 768px) {
+            #photo-popup { flex-direction: column; }
+            .photo-wrapper { width: 100%; height: 45%; }
+        }
+    </style>
+</head>
+<body onkeydown="handleKeyPress(event)">
+
+    <div id="splash-screen" onclick="startApp()">
+        <h2>მზად ხარ?</h2>
+        <p>დააჭირე ეკრანს</p>
+    </div>
+
+    <canvas id="canvas"></canvas>
+
+    <div class="text-overlay" id="main-content">
+        <span class="white-text">გილოცავ შენს დღეს! მრავალს დაესწარი.</span>
+        <p class="main-p">
+            უკვე 26 წლის ხარ და დიდი კაცი ხარ...<br>
+            გილოცავთ მე Nika_Geims და NikMax-ის სახელით! <br>
+            შენთვის ბევრი სიხარული, წარმატება და ბედნიერება გისურვებთ!
+            <br> 
+            <span class="joke-text">ცოლი გაგვიანდება ტოო XD</span>
+        </p>
+        <button class="surprise-btn" onclick="showSurprise()">დააჭირე სურპრიზისთვის 🎁</button>
+    </div>
+
+    <div id="photo-popup">
+        <div class="close-btn" onclick="hideSurprise()">X</div>
+        
+        <div class="photo-wrapper">
+            <img id="surprise-img-1" src="1.png" alt="Surprise Photo 1">
+        </div>
+        
+        <div class="photo-wrapper">
+            <img id="surprise-img-2" src="3.png" alt="Surprise Photo 2">
+        </div>
+    </div>
+
+    <audio id="bgMusic" loop>
+        <source src="song.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const splash = document.getElementById('splash-screen');
+        const content = document.getElementById('main-content');
+        const music = document.getElementById('bgMusic');
+        const popup = document.getElementById('photo-popup');
+
+        let width, height;
+        const stars = [];
+        const numStars = 450;
+        let isStarted = false;
+
+        function init() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            stars.length = 0;
+            for (let i = 0; i < numStars; i++) {
+                stars.push({
+                    x: Math.random() * width - width / 2,
+                    y: Math.random() * height - height / 2,
+                    z: Math.random() * width
+                });
+            }
+        }
+
+        function drawStars() {
+            ctx.translate(width / 2, height / 2);
+            ctx.fillStyle = "white";
+            for (let i = 0; i < numStars; i++) {
+                let star = stars[i];
+                star.z -= 3; 
+                if (star.z <= 0) star.z = width;
+                let sx = (star.x / star.z) * width;
+                let sy = (star.y / star.z) * height;
+                let size = (1 - star.z / width) * 3;
+                ctx.beginPath();
+                ctx.arc(sx, sy, size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+        }
+
+        function drawHeart(t) {
+            ctx.save();
+            ctx.translate(width / 2, height / 2);
+            const scale = 24 + Math.sin(t / 150) * 3; 
+            ctx.scale(scale, -scale);
+            ctx.beginPath();
+            ctx.fillStyle = "#ff0000";
+            ctx.shadowBlur = 50;
+            ctx.shadowColor = "#ff0000";
+            for (let i = 0; i < Math.PI * 2; i += 0.01) {
+                const x = 16 * Math.pow(Math.sin(i), 3);
+                const y = 13 * Math.cos(i) - 5 * Math.cos(2 * i) - 2 * Math.cos(3 * i) - Math.cos(4 * i);
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function animate(t) {
+            if(!isStarted) return;
+            ctx.fillStyle = 'black';
+            ctx.fillRect(0, 0, width, height);
+            drawStars();
+            drawHeart(t);
+            requestAnimationFrame(animate);
+        }
+
+        function startApp() {
+            if (isStarted) return;
+            isStarted = true;
+            splash.style.opacity = '0';
+            setTimeout(() => {
+                splash.style.display = 'none';
+                canvas.style.display = 'block';
+                content.style.display = 'block';
+                init();
+                animate(0);
+            }, 1000);
+            music.play().catch(e => console.log("Music error or link empty"));
+        }
+
+        function showSurprise() {
+            popup.classList.add('show');
+        }
+
+        function hideSurprise() {
+            popup.classList.remove('show');
+        }
+
+        function handleKeyPress(e) {
+            if (e.keyCode === 13) startApp();
+        }
+
+        window.addEventListener('resize', () => { if(isStarted) init(); });
+    </script>
+</body>
+</html>
